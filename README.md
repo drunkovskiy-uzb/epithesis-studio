@@ -3,6 +3,8 @@
 # Epithesis Studio
 
 Browser application for designing facial prostheses (epitheses). Stage 1: the ear.
+
+**Designed by Dr. Unkovskiy.**
 Everything runs locally in the browser tab; scans are never uploaded.
 
 Stack: TypeScript, Vite, three.js, three-mesh-bvh, manifold-3d (WASM). UI language: English. Units: millimetres.

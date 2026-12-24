@@ -97,3 +97,5 @@ select { background: var(--bg); color: var(--text); border: 1px solid var(--line
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 .toast { position: absolute; right: 12px; bottom: 12px; max-width: 420px; background: var(--surface-2); border: 1px solid var(--line); border-left: 3px solid var(--accent); padding: 10px 14px; border-radius: 6px; line-height: 1.4; z-index: 6; }
 .toast.error { border-left-color: var(--warn); }
+
+.credit { flex: none; padding: 9px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; letter-spacing: 0.02em; }

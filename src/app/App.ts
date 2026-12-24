@@ -64,7 +64,7 @@ export class App {
         h('div', { class: 'privacy', title: 'Scans are processed in this browser tab only. Nothing is uploaded.' }, '● Local processing — no data leaves this device'),
       ),
       h('main', { class: 'layout' },
-        h('aside', { class: 'sidebar' }, this.stepList, this.panel),
+        h('aside', { class: 'sidebar' }, this.stepList, this.panel, h('footer', { class: 'credit' }, 'Designed by Dr. Unkovskiy')),
         h('section', { class: 'stage' }, viewport, this.hint, this.busyEl, this.toastEl,
           h('div', { class: 'viewtools' },
             h('button', { title: 'Frame everything', onClick: () => this.frameAll() }, 'Fit view'),
