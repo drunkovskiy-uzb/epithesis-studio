@@ -56,7 +56,7 @@ export class App {
     this.toastEl = h('div', { class: 'toast', hidden: true, role: 'status' });
     root.append(
       h('header', { class: 'topbar' },
-        h('div', { class: 'brand' }, h('span', { class: 'logo' }, '◐'), 'Epithesis Studio'),
+        h('div', { class: 'brand' }, h('img', { class: 'logo', src: './logo-mark.svg', alt: '', width: 26, height: 26 }), 'Epithesis Studio'),
         h('nav', { class: 'modules', 'aria-label': 'Prosthesis type' },
           ...MODULES.map((m) => h('button', {
             class: 'module' + (m.status === 'ready' ? ' active' : ''), disabled: m.status !== 'ready', title: m.summary,

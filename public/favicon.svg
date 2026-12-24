@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="28" fill="#14181d"/>
+  <!-- front face outline, open where the prosthesis completes it -->
+  <path d="M82 22 C70 14 50 15 38 28 C26 41 26 66 32 84 C38 102 50 114 64 114 C78 114 90 102 96 84" fill="none" stroke="#e6eaef" stroke-width="7" stroke-linecap="round"/>
+  <!-- the restored part: brow, nose and eye in one piece -->
+  <path d="M100 44 C92 38 80 38 70 44 L70 78 C70 84 62 84 58 82" fill="none" stroke="#3fb6a8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M78 56 C83 51 91 51 96 56 C91 61 83 61 78 56 Z" fill="#3fb6a8"/>
+  <path d="M38 56 C43 52 49 52 54 56" fill="none" stroke="#e6eaef" stroke-width="5" stroke-linecap="round"/>
+  <path d="M52 96 C60 100 68 100 76 96" fill="none" stroke="#e6eaef" stroke-width="5" stroke-linecap="round"/>
+</svg>

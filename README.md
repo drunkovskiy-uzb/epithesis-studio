@@ -1,3 +1,5 @@
+<img src="branding/logo.svg" alt="Epithesis Studio logo" width="96" />
+
 # Epithesis Studio
 
 Browser application for designing facial prostheses (epitheses). Stage 1: the ear.

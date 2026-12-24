@@ -13,7 +13,7 @@ body { background: var(--bg); overflow: hidden; }
 
 .topbar { display: flex; align-items: center; gap: 20px; padding: 0 16px; height: 48px; background: var(--surface); border-bottom: 1px solid var(--line); flex: none; }
 .brand { font-weight: 650; letter-spacing: 0.01em; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.logo { color: var(--accent); font-size: 18px; }
+.logo { width: 26px; height: 26px; display: block; }
 .modules { display: flex; gap: 4px; flex: 1; min-width: 0; overflow: hidden; }
 .module { background: none; border: 1px solid transparent; color: var(--muted); padding: 6px 10px; border-radius: 6px; font: inherit; display: flex; gap: 6px; align-items: center; white-space: nowrap; }
 .module.active { color: var(--text); background: var(--surface-2); border-color: var(--line); }
