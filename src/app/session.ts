@@ -3,9 +3,37 @@ import type { MeshIndex } from '../core/mesh/MeshIndex';
 import type { Topology } from '../core/mesh/topology';
 import { DEFAULT_BASE, type BaseParams, type OnlayResult } from '../core/prosthesis/buildOnlay';
 import type { ValidationReport } from '../core/validate/validate';
+import { DEFAULT_SOCKET, type SocketParams } from '../core/retention/part';
+
+export type PartId = 'ear' | 'nose' | 'orbit';
+/** Where the anatomy shape comes from. */
+export type ShapeOriginId = 'preop' | 'library' | 'mirror';
+
+export interface Opening {
+  position: Vec3;
+  tiltA: number;
+  tiltB: number;
+  diameter: number;
+  lengthOut: number;
+  lengthIn: number;
+}
+
+export interface RetentionItem {
+  partId: string;
+  /** Clicked point on the scan. */
+  anchor: Vec3;
+  tiltA: number;
+  tiltB: number;
+  /** Shift along the axis: positive = deeper into the prosthesis, mm. */
+  depth: number;
+}
 
 /** Everything the clinician has entered for one case. Plain data, so it can be saved later. */
 export interface Session {
+  /** Which part of the face is restored. */
+  part: PartId | null;
+  /** Chosen shape source. */
+  origin: ShapeOriginId | null;
   scan: null | {
     name: string;
     /** As loaded, in file units. */
@@ -48,15 +76,12 @@ export interface Session {
   };
   margin: { points: Vec3[] };
   base: BaseParams;
-  canal: {
-    enabled: boolean;
-    position: Vec3 | null;
-    tiltA: number;
-    tiltB: number;
-    diameter: number;
-    lengthOut: number;
-    lengthIn: number;
-  };
+  /** Through-openings: auditory canal (ear), nostrils (nose). */
+  openings: Opening[];
+  activeOpening: number;
+  /** Width of the smoothed band where the shape meets the base plate, mm. */
+  seamBlend: number;
+  retention: { items: RetentionItem[]; active: number; partId: string | null; socket: SocketParams };
   result: OnlayResult | null;
   /** True when inputs changed after the last build. */
   stale: boolean;
@@ -65,6 +90,8 @@ export interface Session {
 
 export function newSession(): Session {
   return {
+    part: null,
+    origin: null,
     scan: null,
     symmetry: { midline: [], pairs: [], auto: null, source: 'landmarks', adjust: { offset: 0, tiltA: 0, tiltB: 0 }, plane: null, deviation: null },
     ear: {
@@ -74,7 +101,10 @@ export function newSession(): Session {
     },
     margin: { points: [] },
     base: { ...DEFAULT_BASE },
-    canal: { enabled: false, position: null, tiltA: 0, tiltB: 0, diameter: 7, lengthOut: 4, lengthIn: 20 },
+    openings: [],
+    activeOpening: 0,
+    seamBlend: 2,
+    retention: { items: [], active: 0, partId: null, socket: { ...DEFAULT_SOCKET } },
     result: null,
     stale: false,
     check: { minThickness: 1.0, report: null, clearance: null },

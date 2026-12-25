@@ -35,25 +35,38 @@ const planeErr = async () => page.evaluate((t) => {
   return { angle: Math.acos(Math.min(1, d)) * 180 / Math.PI, offset: off };
 }, truth.plane);
 
-// ---- step 1: load
+// ---- case set-up: scan -> part -> source
 await page.goto(APP_URL);
+await page.waitForSelector('#dropzone');
+await page.waitForTimeout(400);
+await shot('0a-welcome');
+assert(/Designed by Dr. Unkovskiy/.test(await page.textContent('.wizard')), 'welcome screen shows the credit');
 await page.click('#load-sample');
 await page.waitForSelector('#scan-info');
 await idle();
 const info = await page.textContent('#scan-info');
-assert(/141,852/.test(info) && /open scan/.test(info), 'scan loaded: ' + info.replace(/\s+/g, ' '));
+assert(/141,852/.test(info), 'scan loaded: ' + info.replace(/\s+/g, ' '));
 assert(!(await page.$('#unit-warning')), 'no unit warning for a head-sized scan in mm');
 await page.selectOption('#unit', 'cm');
 await page.waitForSelector('#unit-warning');
 assert(true, 'unit warning appears when the file is read as cm');
 await page.selectOption('#unit', 'mm');
 await page.waitForFunction(() => !document.querySelector('#unit-warning'));
+assert((await page.$$('#part-cards .card')).length === 3, 'the program asks which part to restore (ear, nose, orbit)');
+await shot('0b-choose-part');
+await page.click('#part-ear');
+await page.waitForSelector('#source-cards');
+const src = await page.textContent('#source-cards');
+assert(/Pre-operative scan/.test(src) && /Library/.test(src) && /Mirror the healthy side/.test(src), 'the program asks for the shape source: pre-op scan, library or mirror');
+await shot('0c-choose-source');
+await page.click('#source-mirror');
+await page.waitForSelector('#step-symmetry.current');
+assert(await page.evaluate(() => document.querySelector('.wizard').hidden), 'workspace opens after the choices');
 await frame(truth.plane.point, 150, add(truth.forward, truth.plane.normal, 0.5), truth.up);
 await page.waitForTimeout(300);
 await shot('1-scan');
 
-// ---- step 2: symmetry
-await page.click('#next-step');
+// ---- symmetry
 await frame(truth.plane.point, 150, truth.forward, truth.up);
 for (const p of truth.midline.slice(0, 3)) await clickAt(p);
 await page.waitForSelector('#plane-source');
@@ -82,7 +95,7 @@ await page.waitForTimeout(300);
 await shot('2-symmetry');
 await page.uncheck('#show-mirror');
 
-// ---- step 3: ear
+// ---- shape (mirror the healthy ear)
 await page.click('#next-step');
 const healthyDir = sub(truth.earCenter, truth.plane.point);
 const hn = Math.hypot(...healthyDir);
@@ -130,7 +143,7 @@ await page.click('#tool-translate');
 await page.waitForTimeout(200);
 await shot('3c-ear-placed');
 
-// ---- step 4: margin & base
+// ---- adapt
 await page.click('#next-step');
 await frame(truth.defectCenter, 75, truth.defectOutward, truth.up);
 const fwd = cross(truth.up, truth.defectOutward);
@@ -158,16 +171,37 @@ assert(vol1 > vol0 * 1.1, `thicker base increases the volume (${(vol0 / 1000).to
 await page.fill('#p-baseThickness', '2'); await page.dispatchEvent('#p-baseThickness', 'input'); await page.dispatchEvent('#p-baseThickness', 'change');
 await page.click('#build'); await idle();
 
-// ---- step 5: canal
+// ---- magnets
+await page.click('#next-step');
+await page.waitForSelector('#part-select');
+assert(/Demo magnet/.test(await page.textContent('#part-select')), 'a demo part is offered when the library is empty');
+await page.evaluate(() => window.__epi.viewDesign(-1));
+await page.waitForTimeout(200);
+const anchor = await page.evaluate((c) => window.__epi.session.scan.index.closest(c).point, add(add(truth.defectCenter, truth.up, 14), fwd, -6));
+// from the fitting side the scan is in front: click it where the part should sit
+await clickAt(anchor);
+assert((await page.$$('#retention-list li')).length === 1, 'clicking the scan places the chosen part');
+await page.fill('#r-depth', '0.2'); await page.dispatchEvent('#r-depth', 'input'); await page.dispatchEvent('#r-depth', 'change');
+await page.waitForTimeout(200);
+await shot('5a-magnet-placed');
+const volM0 = await page.evaluate(() => window.__epi.session.result.volume);
+await page.click('#apply-retention');
+await idle();
+const volM1 = await page.evaluate(() => window.__epi.session.result.volume);
+assert(volM0 - volM1 > 20, `socket removed material (${(volM0 - volM1).toFixed(0)} mm3)`);
+await page.waitForTimeout(300);
+await shot('5b-socket-cut');
+
+// ---- openings (auditory canal)
 await page.click('#next-step');
 await frame(truth.defectCenter, 60, truth.defectOutward, truth.up);
 const canalAt = add(truth.defectCenter, truth.up, -3);
 await clickAt(add(canalAt, fwd, 7));
-assert(await page.isChecked('#canal-enabled'), 'clicking the prosthesis sets the canal position');
+assert((await page.$$('#opening-list li')).length === 1, 'clicking the prosthesis places the auditory canal');
 await page.fill('#c-diameter', '8'); await page.dispatchEvent('#c-diameter', 'input');
 await page.fill('#c-tiltA', '10'); await page.dispatchEvent('#c-tiltA', 'input');
 await page.fill('#c-lengthOut', '25'); await page.dispatchEvent('#c-lengthOut', 'input'); await page.dispatchEvent('#c-lengthOut', 'change');
-await shot('5a-canal-preview');
+await shot('6a-canal-preview');
 const volBefore = await page.evaluate(() => window.__epi.session.result.volume);
 await page.click('#apply-canal');
 await idle();
@@ -175,9 +209,59 @@ const volAfter = await page.evaluate(() => window.__epi.session.result.volume);
 assert(volAfter < volBefore - 50, `canal removed material (${(volBefore - volAfter).toFixed(0)} mm3)`);
 await frame(truth.defectCenter, 60, add(truth.defectOutward, truth.forward, 0.3), truth.up);
 await page.waitForTimeout(300);
-await shot('5b-canal-applied');
+await shot('6b-canal-applied');
 
-// ---- step 6: check & export
+// ---- free-form
+await page.click('#next-step');
+await page.waitForSelector('#sculpt-grab');
+await frame(truth.defectCenter, 70, add(truth.defectOutward, truth.forward, 0.6), truth.up);
+await page.waitForTimeout(300);
+const volumeNow = () => page.evaluate(() => {
+  const m = window.__epi.designMesh(); const p = m.positions, ix = m.indices; let v = 0;
+  for (let t = 0; t < ix.length; t += 3) { const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
+    v += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]); }
+  return v / 6;
+});
+// a point on the outer surface of the ear: farthest design vertex along the outward direction near the defect centre
+const tip = await page.evaluate(([out]) => {
+  const m = window.__epi.designMesh(); let best = -Infinity, at = 0;
+  for (let i = 0; i < m.positions.length; i += 3) { const h = m.positions[i] * out[0] + m.positions[i + 1] * out[1] + m.positions[i + 2] * out[2]; if (h > best) { best = h; at = i; } }
+  return [m.positions[at], m.positions[at + 1], m.positions[at + 2]];
+}, [truth.defectOutward]);
+const tipS = await page.evaluate((p) => window.__epi.viewer.project(p), tip);
+const sv0 = await volumeNow();
+await page.click('#sculpt-add');
+await page.fill('#brush-radius', '8'); await page.dispatchEvent('#brush-radius', 'input');
+await page.mouse.move(tipS.x - 25, tipS.y + 5); await page.mouse.down(); await page.mouse.move(tipS.x + 25, tipS.y + 5, { steps: 14 }); await page.mouse.up();
+await page.waitForTimeout(150);
+const sv1 = await volumeNow();
+assert(sv1 > sv0 + 3, `Add wax with a real drag adds material (+${(sv1 - sv0).toFixed(0)} mm3)`);
+await page.click('#sculpt-remove');
+await page.mouse.move(tipS.x - 25, tipS.y + 5); await page.mouse.down(); await page.mouse.move(tipS.x + 25, tipS.y + 5, { steps: 14 }); await page.mouse.up();
+await page.waitForTimeout(150);
+const sv2 = await volumeNow();
+assert(sv2 < sv1 - 3, `Remove carves material (${(sv2 - sv1).toFixed(0)} mm3)`);
+await page.click('#sculpt-smooth');
+await page.mouse.move(tipS.x - 25, tipS.y + 5); await page.mouse.down(); await page.mouse.move(tipS.x + 25, tipS.y + 5, { steps: 10 }); await page.mouse.up();
+await page.click('#sculpt-grab');
+const tipBefore = await page.evaluate((p) => { const m = window.__epi.designMesh(); let d = Infinity, at = 0; for (let i = 0; i < m.positions.length; i += 3) { const q = Math.hypot(m.positions[i] - p[0], m.positions[i + 1] - p[1], m.positions[i + 2] - p[2]); if (q < d) { d = q; at = i; } } return { at, p: [m.positions[at], m.positions[at + 1], m.positions[at + 2]] }; }, tip);
+await page.mouse.move(tipS.x, tipS.y); await page.mouse.down(); await page.mouse.move(tipS.x + 45, tipS.y - 10, { steps: 10 }); await page.mouse.up();
+await page.waitForTimeout(150);
+const tipMoved = await page.evaluate((b) => { const m = window.__epi.designMesh(); return Math.hypot(m.positions[b.at] - b.p[0], m.positions[b.at + 1] - b.p[1], m.positions[b.at + 2] - b.p[2]); }, tipBefore);
+assert(tipMoved > 2, `Move (grab) drags the surface with the pointer (${tipMoved.toFixed(1)} mm)`);
+const lockedMoved = await page.evaluate(() => { const a = window.__epi, r = a.session.result.mesh.positions, p = a.sculpt.positions, l = a.sculpt.locked; let n = 0, locked = 0; for (let v = 0; v < l.length; v++) { if (!l[v]) continue; locked++; if (p[3 * v] !== r[3 * v] || p[3 * v + 1] !== r[3 * v + 1] || p[3 * v + 2] !== r[3 * v + 2]) n++; } return { n, locked }; });
+assert(lockedMoved.locked > 1000 && lockedMoved.n === 0, `fitting surface and socket stayed untouched (${lockedMoved.locked} protected vertices)`);
+await page.waitForTimeout(200);
+await shot('7-freeform');
+await page.click('#sculpt-undo');
+assert(await page.isEnabled('#sculpt-redo'), 'undo / redo available');
+await page.click('#sculpt-redo');
+
+// ---- texture (placeholder layer)
+await page.click('#next-step');
+assert(/Not available yet/.test(await page.textContent('#texture-status')), 'texture step says plainly that it is not available yet');
+
+// ---- check & export
 await page.click('#next-step');
 await page.waitForSelector('#report');
 await idle();
@@ -185,7 +269,8 @@ log('report:', (await page.textContent('#report')).replace(/\s+/g, ' '));
 log('verdict:', await page.textContent('#verdict'));
 assert(/closed, single solid/.test(await page.textContent('#r-watertight')), 'watertight check passes');
 await page.waitForTimeout(300);
-await shot('6-check');
+await shot('8-check');
+assert(await page.$('#check-sculpted'), 'the check covers the free-form edits');
 const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#export-stl')]);
 await dl.saveAs(`${OUT}export.stl`);
 const stl = readFileSync(`${OUT}export.stl`);

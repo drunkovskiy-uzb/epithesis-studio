@@ -55,3 +55,21 @@ Interfaces are in `src/modules/types.ts`; modules are listed in `src/modules/reg
 Known limits of stage 1: geometry runs on the main thread (a worker is the next step for large scans);
 the junction between ear and base plate is not blended; the margin must be a height field over its own
 plane; dense sculpts (> 400k triangles) take up to a minute to simplify on import.
+
+
+## Added with the guided workflow
+
+- `src/core/retention/part.ts` - a retention part file analysed as a body of revolution (`analyzePart`),
+  its socket outline with clearance (`socketProfile`), and the socket solid (`socketSolid`).
+- `src/core/prosthesis/blend.ts` - Laplacian blend of the seam between shape and base plate. The seam is
+  found from Manifold's original IDs; fitting-side faces are locked.
+- `src/core/prosthesis/autoMargin.ts` - margin suggestion from the contact footprint of the placed shape.
+- `src/core/align/icp.ts` - trimmed ICP of a shape to the scan (*Align to scan*).
+- `src/core/sculpt/brush.ts` - `SculptMesh`: grab / inflate / deflate / smooth on vertex positions with
+  surface-connected falloff, locked vertices and undo. Topology never changes.
+- `src/app/library.ts` - the user's shapes and parts in IndexedDB (browser-local).
+- `src/app/App.ts` - case set-up wizard (`welcome` -> `part` -> `source`) and the workspace steps.
+  `designMesh()` is the built prosthesis plus free-form edits; check and export use it. Rebuilding
+  discards the free-form layer (the interface warns before).
+
+Layers: build (automatic, CSG) -> free-form (vertex edits) -> texture (planned, outer surface only).

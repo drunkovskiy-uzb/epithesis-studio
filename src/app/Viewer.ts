@@ -28,6 +28,10 @@ export class Viewer {
   onClick: ((hit: PickHit | null, ev: PointerEvent) => void) | null = null;
   onPaint: ((hit: PickHit, ev: PointerEvent) => void) | null = null;
   onPaintEnd: (() => void) | null = null;
+  /** Start of a paint drag (before the first onPaint). */
+  onPaintStart: ((hit: PickHit, ev: PointerEvent) => void) | null = null;
+  /** Every pointer move of a paint drag, also when the pointer is off the mesh. */
+  onDrag: ((ev: PointerEvent, hit: PickHit | null) => void) | null = null;
   onHover: ((hit: PickHit | null) => void) | null = null;
 
   private readonly objects = new Map<string, THREE.Object3D>();
@@ -160,6 +164,31 @@ export class Viewer {
     return { point: [h.point.x, h.point.y, h.point.z], faceIndex: h.faceIndex ?? -1, object: h.object };
   }
 
+  /** Where the pointer ray meets the camera-facing plane through `through` (for dragging in screen space). */
+  pointOnViewPlane(ev: { clientX: number; clientY: number }, through: Vec3): Vec3 {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    this.camera.updateMatrixWorld();
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const n = this.camera.getWorldDirection(new THREE.Vector3());
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, new THREE.Vector3(...through));
+    const out = new THREE.Vector3();
+    if (!this.raycaster.ray.intersectPlane(plane, out)) return through;
+    return [out.x, out.y, out.z];
+  }
+
+  /** Every surface hit under the pointer, nearest first. */
+  pickAll(ev: { clientX: number; clientY: number }): PickHit[] {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    this.camera.updateMatrixWorld();
+    this.raycaster.setFromCamera(ndc, this.camera);
+    (this.raycaster as any).firstHitOnly = false;
+    const hits = this.raycaster.intersectObjects(this.pickables.filter((o) => o.visible), false);
+    (this.raycaster as any).firstHitOnly = true;
+    return hits.map((h) => ({ point: [h.point.x, h.point.y, h.point.z] as Vec3, faceIndex: h.faceIndex ?? -1, object: h.object }));
+  }
+
   private gizmoBusy(): boolean {
     return !!this.gizmo.object && (this.gizmo.dragging || (this.gizmo as any).axis !== null);
   }
@@ -172,6 +201,7 @@ export class Viewer {
       if (hit) {
         this.painting = true;
         this.controls.enabled = false;
+        this.onPaintStart?.(hit, ev);
         this.onPaint?.(hit, ev);
       }
     }
@@ -180,6 +210,7 @@ export class Viewer {
   private onPointerMove = (ev: PointerEvent): void => {
     if (this.painting) {
       const hit = this.pick(ev);
+      this.onDrag?.(ev, hit);
       if (hit) this.onPaint?.(hit, ev);
     } else if (this.onHover && !this.down) {
       this.onHover(this.pick(ev));

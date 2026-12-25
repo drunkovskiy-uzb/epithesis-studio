@@ -24,10 +24,11 @@ export class MeshIndex {
     this.bvh = new MeshBVH(g, { indirect: true, maxLeafSize: 8 } as any);
   }
 
+  /** Closest surface point, or null when it is farther than `maxDistance`. */
   closest(p: Vec3, maxDistance = Infinity): SurfaceHit | null {
     const target: any = {};
     const r = this.bvh.closestPointToPoint(this.tmpV.set(p[0], p[1], p[2]), target, 0, maxDistance);
-    if (!r) return null;
+    if (!r || r.distance > maxDistance) return null;
     return { point: [r.point.x, r.point.y, r.point.z], distance: r.distance, faceIndex: r.faceIndex };
   }
 

@@ -99,3 +99,52 @@ select { background: var(--bg); color: var(--text); border: 1px solid var(--line
 .toast.error { border-left-color: var(--warn); }
 
 .credit { flex: none; padding: 9px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; letter-spacing: 0.02em; }
+
+/* case bar */
+.case { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.chip { background: #1d3a38; color: #bff3ec; border: 1px solid var(--accent); border-radius: 999px; padding: 2px 10px; font-size: 12px; white-space: nowrap; }
+.case-name { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+button.ghost { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 6px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+button.ghost:hover { color: var(--text); border-color: #46525f; }
+
+/* case set-up wizard */
+.layout { position: relative; }
+.wizard { position: absolute; inset: 0; z-index: 4; background: var(--bg); overflow-y: auto; display: flex; }
+.wizard-box { margin: auto; width: min(920px, 100%); padding: 32px 24px 40px; text-align: center; }
+.wizard-box.welcome { width: min(560px, 100%); }
+.wizard h1 { margin: 0 0 8px; font-size: 26px; font-weight: 650; letter-spacing: -0.01em; text-wrap: balance; }
+.wlogo { display: block; margin: 0 auto 14px; border-radius: 20px; }
+.wlead { color: var(--muted); font-size: 16px; margin: 0 0 18px; }
+.wsteps { display: flex; gap: 6px; justify-content: center; margin: 0 0 18px; }
+.wsteps i { width: 28px; height: 4px; border-radius: 2px; background: var(--line); }
+.wsteps i.past { background: #2a6f67; }
+.wsteps i.on { background: var(--accent); }
+.dropzone { border: 1.5px dashed #3a4654; border-radius: 12px; padding: 26px 20px; background: var(--surface); }
+.dropzone h2 { margin: 0 0 6px; font-size: 18px; font-weight: 600; }
+.dropzone p { margin: 0 0 14px; color: var(--muted); }
+.row.center { justify-content: center; }
+.wnote { color: var(--ok); font-size: 12.5px; margin: 16px 0 0; }
+.wcredit { color: var(--muted); font-size: 12.5px; margin: 26px 0 0; letter-spacing: 0.02em; }
+.wizard button, .wizard select { font: inherit; }
+.wizard .filebtn button, .wizard .row > button:not(.ghost), .card button:not(.link):not(.x) { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+.wizard button.primary { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--accent-ink) !important; font-weight: 600; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 22px 0; text-align: left; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 8px; color: var(--text); text-align: left; align-items: flex-start; }
+button.card { cursor: pointer; }
+button.card:hover { border-color: var(--accent); background: #1a2127; }
+.card-title { font-size: 17px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.card-text { color: var(--muted); line-height: 1.45; }
+.card-note { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.card .list { width: 100%; margin: 2px 0; }
+.card .filebtn { margin-top: auto; padding-top: 6px; }
+.wfacts { max-width: 520px; margin: 0 auto 8px; text-align: left; }
+.wizard .list li, .panel .list li { justify-content: space-between; }
+button.link { background: none !important; border: 0 !important; color: var(--text); padding: 2px 0 !important; text-align: left; cursor: pointer; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+button.link:hover { color: var(--accent); }
+.list li.current { background: #1d3a38; }
+.wizard button.x { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 0 7px; line-height: 20px; cursor: pointer; }
+
+select.wide { width: 100%; padding: 7px 8px; }
+label.inline { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 9px 0; }
+.filebtn { display: inline-flex; }
+.steps { grid-template-columns: 1fr 1fr; }

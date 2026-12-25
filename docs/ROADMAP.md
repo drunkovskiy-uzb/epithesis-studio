@@ -1,25 +1,35 @@
 # Roadmap (from the clinical requirements)
 
-Stage 1 (done): ear module - scan import, symmetry plane, mirrored or imported ear, margin, fitting
-surface with gap and feathered edge, auditory canal, mesh check, STL export.
+## Done
 
-Planned, in the order they build on each other:
+- Case set-up as a guided start: load the defect scan, choose the part (ear / nose / orbit), choose the
+  shape source (pre-operative scan, own library, mirrored healthy side).
+- Shape placement: drop on click, move / rotate (full 360 degrees) / scale handles, flip, *Align to scan*.
+- Adaptation: margin (automatic outline or clicked), fitting surface with gap, feathered edge, overhang
+  clearance, blended seam between shape and base.
+- Retention: local library of part files, sockets cut into the fitting side (insertable pocket or exact
+  outline, fit clearance, depth and tilt per part).
+- Openings: auditory canal (one) and nostrils (two) as straight bores.
+- Free-form layer: move (grab), add wax, remove, smooth; undo / redo; fitting surface and sockets protected.
+- Check (watertight, wall thickness, skin clearance) and STL export.
 
-1. **Module switch: ear / nose / orbit.** The top bar already lists them; each module is a workflow on
-   the shared kernel (`buildOnlayProsthesis`). Needs: face scan with nose defect and with eye defect.
-2. **Shape source prompt.** At the shape step the program asks: mirrored healthy side, pre-operative
-   scan of the patient, library model, or a file (`ShapeOrigin`). Needs: library scans.
-3. **Automatic adaptation.** Initial placement and scale of the shape on the defect (landmarks +
-   registration to the surrounding skin), followed by manual move / rotate (full 360 degrees) / scale.
-4. **Retention: magnets and bar.** Catalogue of magnet geometries (`RetentionElement`); sockets are cut
-   into the thickness of the prosthesis at the scanned abutment positions, with a wall-thickness check.
-   Needs: magnet data.
-5. **Openings.** Nostrils (curved bores from the library shape) and the auditory canal share the bore
-   mechanism; nostrils need a swept, non-cylindrical cutter.
-6. **Sculpt layer.** After the automatic build: grab/move (e.g. nose tip left-right), add wax, remove
-   wax, smooth (`SculptTool`). Geometry only.
-7. **Texture layer.** Skin relief from uploaded samples with an age control, applied last as a
-   `SurfaceFinisher`, so geometry and texture stay two independent levels. Needs: texture samples.
-8. **Casting mould** from the finished prosthesis.
+## Not done yet
 
-Technical prerequisites: move geometry work to a Web Worker; save / load a case (Session is plain data).
+1. **Texture layer.** Skin relief from uploaded samples with an age control, applied last on the outer
+   surface only. The step exists in the workflow as a placeholder. Needs: texture samples.
+2. **Nose and orbit on real data.** Both run on the shared workflow but are untested on real scans.
+   Needs: face scan with a nose defect and with an eye defect.
+3. **Nostrils as anatomical openings.** Currently straight cylinders; a curved, non-circular cutter is
+   planned, ideally taken from the library nose itself.
+4. **Automatic first placement.** The shape is dropped by a click and then seated by *Align to scan*;
+   there is no landmark-based automatic placement and no automatic scaling yet.
+5. **Retention.** Parts are placed by clicking; abutments are not detected automatically. A bar between
+   magnets is not modelled. No dedicated check of the wall left above a socket (the general wall
+   thickness check covers it).
+6. **Free-form.** No dynamic remeshing: very large pulls stretch triangles. No symmetry option.
+7. **Nose fitting by photo**, **casting mould**.
+
+Known limits of the fitting surface: it is a 0.4 mm height field, so across sharp skin edges (e.g. the
+rim of a pit) the triangles can cut the corner and use up the skin gap locally.
+
+Technical: move geometry work to a Web Worker (the interface freezes during builds); save / load a case.
